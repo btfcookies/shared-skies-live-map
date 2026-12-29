@@ -158,7 +158,6 @@ export default function SensorPlacement({
 
       <section className="panel">
         <h2 className="panel-title panel-title-lg">{t(lang, "quantum.title")}</h2>
-        <p className="subtitle">{t(lang, "quantum.subtitle")}</p>
         <ul className="map-key" data-num>
           {quantumData.num_existing_sensors > 0 && (
             <li>
@@ -166,14 +165,13 @@ export default function SensorPlacement({
               {t(lang, "quantum.existing_sensors", quantumData.num_existing_sensors.toLocaleString())}
             </li>
           )}
-          <li><i className="dot dot-new" />{t(lang, "quantum.legend_new")}</li>
+          <li><i className="dot dot-new" />{t(lang, "quantum.recommended_sensor")}</li>
           <li><i className="dot dot-top" />{t(lang, "quantum.legend_top")}</li>
         </ul>
         <dl className="metrics">
           <Metric
             label={t(lang, "quantum.num_sensors")}
             value={numPlaced}
-            sub={t(lang, "quantum.of_target", numSensors)}
             tone="blue"
           />
           <Metric
@@ -214,29 +212,13 @@ export default function SensorPlacement({
 
       <section className="panel">
         <h2 className="panel-title">{t(lang, "quantum.method")}</h2>
-        <table className="data-table">
-          <tbody>
-            <tr>
-              <td colSpan={2} className="method-name">{methodDisplay}</td>
-            </tr>
-            {numCandidates > 0 && (
-              <tr>
-                <th scope="row">{t(lang, "quantum.candidates")}</th>
-                <td data-num>{numCandidates.toLocaleString()}</td>
-              </tr>
-            )}
-            {typeof quantum.feasible === "boolean" && (
-              <tr>
-                <th scope="row">{t(lang, "quantum.constraint")}</th>
-                <td className={quantum.feasible ? "is-below" : "is-above"} data-num>
-                  {quantum.feasible
-                    ? t(lang, "quantum.feasible_yes", numSensors)
-                    : t(lang, "quantum.feasible_no", numPlaced, numSensors)}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+        <p className="method-name">{methodDisplay}</p>
+        {numCandidates > 0 && (
+          <p className="panel-note" data-num>{t(lang, "quantum.candidate_pool", numCandidates)}</p>
+        )}
+        {quantum.feasible === false && (
+          <p className="panel-note is-above">{t(lang, "quantum.feasible_no", numPlaced, numSensors)}</p>
+        )}
         <h3 className="sub-title">{t(lang, "quantum.weights")}</h3>
         <div className="stacked" aria-hidden="true">
           {WEIGHT_KEYS.map((k) => (

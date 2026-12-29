@@ -1,7 +1,6 @@
 import { useContext } from "react";
 import { LanguageContext } from "../App";
 import { t } from "../i18n";
-import { BREAKPOINTS } from "../utils/aqi";
 
 /**
  * Shared sidebar header used by both the Map tab (SidePanel) and the Sensors
@@ -22,9 +21,7 @@ export default function SidebarHeader({ selectedTract, visitCount, onDeselect, s
     <div className="sidebar-header">
       <div className="brand">
         <div className="brand-left">
-          <span className="brand-mark" aria-hidden="true">
-            {BREAKPOINTS.map((b) => <i key={b.category} style={{ background: b.color }} />)}
-          </span>
+          <img className="brand-logo" src="/logo.png" alt="" width="28" height="28" />
           <span className="brand-name">Shared Skies Initiative</span>
         </div>
         <div className="lang-toggle" role="group" aria-label={t(lang, "lang_selector_aria")}>

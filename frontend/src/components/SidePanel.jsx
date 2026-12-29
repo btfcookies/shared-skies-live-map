@@ -10,7 +10,6 @@ function fmt(val, decimals = 1) {
   return Number(val).toFixed(decimals);
 }
 
-const DEFAULT_REFRESH_MIN = 15;
 // Reference levels the reading is compared against (µg/m³).
 const EPA_ANNUAL = 9;
 const WHO_24H = 15;
@@ -34,7 +33,6 @@ function Credits({ lang }) {
   const credits = t(lang, "credits");
   return (
     <div className="credits">
-      {t(lang, "credits_label")}:{" "}
       {credits.map((segments, i) => (
         <span className="credit-item" key={i}>
           {i > 0 && " · "}
@@ -98,10 +96,8 @@ const WeatherWidget = memo(function WeatherWidget({ weather, isLoading, isLocal,
     <section className="panel">
       <h2 className="panel-title">
         <span>{t(lang, "current_conditions")}</span>
-        {isLoading ? (
+        {isLoading && (
           <span className="panel-meta is-busy">{t(lang, "tooltip.updating")}</span>
-        ) : isLocal && (
-          <span className="panel-meta">{t(lang, "weather_local")}</span>
         )}
       </h2>
       <dl className="stats stats-4">
@@ -115,6 +111,13 @@ const WeatherWidget = memo(function WeatherWidget({ weather, isLoading, isLocal,
           </div>
         ))}
       </dl>
+      {isLocal && (
+        <p className="panel-note">
+          {lang === "es"
+            ? "Condiciones actuales cerca de este tracto · se actualizan cada hora"
+            : "Current conditions near this tract · updates hourly"}
+        </p>
+      )}
     </section>
   );
 });
@@ -241,7 +244,6 @@ export default function SidePanel({
 }) {
   const { lang } = useContext(LanguageContext);
   const sources = predictions?.data_sources;
-  const refreshMin = sources?.refresh_interval_min ?? DEFAULT_REFRESH_MIN;
 
   return (
     <aside className="sidebar-content">
@@ -300,7 +302,6 @@ export default function SidePanel({
           </p>
           <DistributionSummary tracts={predictions.tracts} lang={lang} />
           <WeatherWidget weather={predictions.weather} isLoading={false} lang={lang} />
-          <p className="hint">{t(lang, "use_search")}</p>
         </div>
       )}
 
@@ -323,7 +324,6 @@ export default function SidePanel({
         {predictions?.generated_at && (
           <div className="last-updated" data-num>
             <UpdatedAgo generatedAt={predictions.generated_at} lang={lang} />
-            {" · "}{t(lang, "refresh_note", refreshMin)}
             {refreshing && (
               <span className="refresh-indicator" aria-live="polite">{t(lang, "refreshing")}</span>
             )}

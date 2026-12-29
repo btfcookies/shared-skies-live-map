@@ -118,13 +118,7 @@ button { font-family: inherit; }
 }
 .brand-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
 
-/* Four bars in the four category colours. */
-.brand-mark { display: flex; align-items: flex-end; gap: 2px; height: 16px; flex-shrink: 0; }
-.brand-mark i { width: 3px; border-radius: 1px; }
-.brand-mark i:nth-child(1) { height: 7px; }
-.brand-mark i:nth-child(2) { height: 10px; }
-.brand-mark i:nth-child(3) { height: 13px; }
-.brand-mark i:nth-child(4) { height: 16px; }
+.brand-logo { flex-shrink: 0; }
 
 .brand-name {
   font-size: 15px;
@@ -206,6 +200,9 @@ button { font-family: inherit; }
   color: var(--dim);
 }
 .subtitle { font-size: 12px; line-height: 1.5; color: var(--muted); }
+.method-name { font-size: 12px; font-weight: 500; line-height: 1.5; }
+.panel-note { margin-top: 8px; font-size: 11px; line-height: 1.5; color: var(--dim); }
+.panel-note.is-above { color: var(--amber); }
 
 /* ── Reading ─────────────────────────────────────────────────────────────── */
 .reading-main {
@@ -308,12 +305,6 @@ button { font-family: inherit; }
   font-size: 12px;
   line-height: 1.5;
 }
-.hint {
-  padding: 12px var(--pad);
-  font-size: 11px;
-  color: var(--dim);
-}
-
 /* ── Tables and bars ─────────────────────────────────────────────────────── */
 .stacked {
   display: flex;
@@ -333,12 +324,6 @@ button { font-family: inherit; }
   font-family: var(--font-mono);
 }
 .data-table td.dim { color: var(--dim); font-size: 11px; }
-.data-table .method-name {
-  padding-left: 0;
-  text-align: left;
-  font-family: inherit;
-  font-weight: 500;
-}
 .key {
   display: inline-block;
   width: 8px;
@@ -431,8 +416,7 @@ button { font-family: inherit; }
   border-top: 1px solid var(--line);
 }
 /* The last panel already draws the rule above the footer. */
-.panel:last-child + .sidebar-footer,
-.hint + .sidebar-footer { border-top: none; }
+.panel:last-child + .sidebar-footer { border-top: none; }
 .sidebar-footer a { color: var(--muted); text-underline-offset: 2px; }
 .sidebar-footer a:hover { color: var(--blue); }
 

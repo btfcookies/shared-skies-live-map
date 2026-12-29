@@ -33,20 +33,6 @@ export default function AirQualityGuide() {
       </section>
 
       <section className="panel">
-        <h2 className="panel-title">{t(lang, "guide.cadence_title")}</h2>
-        <table className="data-table">
-          <tbody>
-            {t(lang, "guide.cadence").map(([input, every]) => (
-              <tr key={input}>
-                <th scope="row">{input}</th>
-                <td data-num>{every}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-
-      <section className="panel">
         <details className="more">
           <summary>{t(lang, "guide.why_title")}</summary>
           <p>{t(lang, "guide.why_body")}</p>
