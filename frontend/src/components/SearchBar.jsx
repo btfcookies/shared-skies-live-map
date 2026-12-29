@@ -357,10 +357,6 @@ export default function SearchBar({ onSearch, predictionsReady = true }) {
           </div>
         )}
       </form>
-
-      <div className="search-hint">
-        {searchType === "coordinates" ? t(lang, "search.hint_coords") : ""}
-      </div>
     </div>
   );
 }

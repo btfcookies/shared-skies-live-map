@@ -12,11 +12,11 @@
 .legend-hms-date {
   margin-top: 10px;
   padding-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--line);
   font-family: var(--font-mono);
   font-size: 9.5px;
   line-height: 1.4;
-  color: var(--text-dim);
+  color: var(--dim);
 }
 
 /* Tract-map status (loading / waking the server / error). Centered over the
@@ -37,12 +37,10 @@
   gap: 10px;
   max-width: 340px;
   padding: 11px 16px;
-  background: var(--glass-strong);
-  border: 1px solid var(--glass-border-2);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-2);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--shadow);
   color: var(--text);
   font-size: 12.5px;
   line-height: 1.4;
@@ -53,8 +51,8 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 2px solid var(--accent-soft);
-  border-top-color: var(--accent);
+  border: 2px solid var(--line-strong);
+  border-top-color: var(--blue);
   animation: mapStatusSpin 0.9s linear infinite;
 }
 .map-status-card.is-error .map-status-spinner {

@@ -1,59 +1,61 @@
 import { useContext } from "react";
 import { LanguageContext } from "../App";
 import { t } from "../i18n";
-import { pm25Color } from "../utils/aqi";
-
-// Swatch colors are sampled from the choropleth gradient (pm25Color) at each
-// band's UPPER edge so the guide matches the legend swatches (BREAKPOINTS)
-// exactly. Bands: Good 0–9, Moderate 9–13, Elevated 13–17, High 17+.
-const COLOR_MAP = {
-  good:     pm25Color(9),    // darkest green  (#00b894)
-  moderate: pm25Color(13),   // gold           (#FFD700)
-  elevated: pm25Color(17),   // burnt orange   (#E8590C)
-  high:     pm25Color(35),   // mid-High red   (gradient #FF6B6B→#800000)
-};
+import { BREAKPOINTS } from "../utils/aqi";
+import PmScale from "./PmScale.jsx";
 
 export default function AirQualityGuide() {
   const { lang } = useContext(LanguageContext);
 
-  const levels = ["good", "moderate", "elevated", "high"].map((k) => ({
-    key: k,
-    name: t(lang, `guide.levels.${k}.name`),
-    range: t(lang, `guide.levels.${k}.range`),
-    color: COLOR_MAP[k],
-    description: t(lang, `guide.levels.${k}.description`),
-    who: t(lang, `guide.levels.${k}.who`),
-  }));
-
   return (
-    <div className="guide-content">
-      <p className="guide-intro">{t(lang, "guide_intro")}</p>
+    <div className="guide">
+      <section className="panel">
+        <h2 className="panel-title">
+          <span>PM2.5</span>
+          <span className="panel-meta">µg/m³</span>
+        </h2>
+        <p className="subtitle">{t(lang, "guide_intro")}</p>
+        <PmScale />
+        {BREAKPOINTS.map((b) => {
+          const key = b.category.toLowerCase();
+          return (
+            <details className="more level" key={key}>
+              <summary>
+                <i className="key" style={{ background: b.color }} />
+                <span>{t(lang, `guide.levels.${key}.name`)}</span>
+                <span className="level-range" data-num>{b.label}</span>
+              </summary>
+              <p>{t(lang, `guide.levels.${key}.description`)}</p>
+              <p className="level-who">{t(lang, `guide.levels.${key}.who`)}</p>
+            </details>
+          );
+        })}
+      </section>
 
-      {levels.map((level) => (
-        <div className="guide-level" key={level.key}>
-          <div className="guide-level-header">
-            <div className="guide-level-swatch" style={{ background: level.color, color: level.color }} />
-            <span className="guide-level-name" style={{ color: level.color }}>
-              {level.name}
-            </span>
-            <span className="guide-level-range" data-num>{level.range}</span>
-          </div>
-          <div className="guide-level-body">
-            {level.description}
-            <div className="guide-level-who">{level.who}</div>
-          </div>
-        </div>
-      ))}
+      <section className="panel">
+        <h2 className="panel-title">{t(lang, "guide.cadence_title")}</h2>
+        <table className="data-table">
+          <tbody>
+            {t(lang, "guide.cadence").map(([input, every]) => (
+              <tr key={input}>
+                <th scope="row">{input}</th>
+                <td data-num>{every}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
 
-      <div className="guide-explainer">
-        <h4>{t(lang, "guide.why_title")}</h4>
-        {t(lang, "guide.why_body")}
-      </div>
-
-      <div className="guide-explainer">
-        <h4>{t(lang, "guide.about_title")}</h4>
-        {t(lang, "guide.about_body")}
-      </div>
+      <section className="panel">
+        <details className="more">
+          <summary>{t(lang, "guide.why_title")}</summary>
+          <p>{t(lang, "guide.why_body")}</p>
+        </details>
+        <details className="more">
+          <summary>{t(lang, "guide.about_title")}</summary>
+          <p>{t(lang, "guide.about_body")}</p>
+        </details>
+      </section>
     </div>
   );
 }

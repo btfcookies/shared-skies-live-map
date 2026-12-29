@@ -1,8 +1,9 @@
-import { BREAKPOINTS, pm25ToGaugePct, pm25ToEpaAqi } from "../utils/aqi.js";
+import { BREAKPOINTS, pm25ToEpaAqi } from "../utils/aqi.js";
 import { useContext, useEffect, useMemo, useState, memo } from "react";
 import { LanguageContext } from "../App";
-import { t, translateCategory, translateHealth, formatPercentile } from "../i18n";
+import { t, translateCategory, translateHealth } from "../i18n";
 import SidebarHeader from "./SidebarHeader.jsx";
+import PmScale from "./PmScale.jsx";
 
 function fmt(val, decimals = 1) {
   if (val == null || isNaN(val)) return "—";
@@ -10,6 +11,9 @@ function fmt(val, decimals = 1) {
 }
 
 const DEFAULT_REFRESH_MIN = 15;
+// Reference levels the reading is compared against (µg/m³).
+const EPA_ANNUAL = 9;
+const WHO_24H = 15;
 
 // Re-renders itself once a minute so the age stays honest between polls,
 // without re-rendering the rest of the panel.
@@ -29,7 +33,7 @@ function UpdatedAgo({ generatedAt, lang }) {
 function Credits({ lang }) {
   const credits = t(lang, "credits");
   return (
-    <div className="footer-row footer-data">
+    <div className="credits">
       {t(lang, "credits_label")}:{" "}
       {credits.map((segments, i) => (
         <span className="credit-item" key={i}>
@@ -43,93 +47,75 @@ function Credits({ lang }) {
   );
 }
 
+// Signed distance from a reference level, coloured by which side it falls on.
+function Delta({ label, value, reference }) {
+  const diff = value == null ? null : value - reference;
+  const tone = diff == null ? "" : diff > 0 ? "is-above" : "is-below";
+  return (
+    <div className="stat">
+      <dt>{label}</dt>
+      <dd className={tone} data-num>
+        {diff == null ? "—" : `${diff > 0 ? "+" : "−"}${Math.abs(diff).toFixed(1)}`}
+      </dd>
+    </div>
+  );
+}
+
 const PM25Hero = memo(function PM25Hero({ pm25, epaAqi, color, category, lang }) {
-  const gaugePct = pm25ToGaugePct(pm25);
   const aqi = epaAqi ?? pm25ToEpaAqi(pm25);
   return (
-    <>
-      <div className="pm25-hero">
-        <div className="pm25-label">{t(lang, "current_pm25")}</div>
-        <div className="pm25-number-row">
-          <div
-            className="pm25-number"
-            style={{ color, textShadow: `0 0 40px ${color}55` }}
-            data-num
-          >
-            {fmt(pm25, 2)}
-          </div>
-          <div className="pm25-unit">µg/m³</div>
+    <section className="panel reading" style={{ "--cat": color }}>
+      <h2 className="panel-title">{t(lang, "current_pm25")}</h2>
+      <div className="reading-main">
+        <div>
+          <span className="pm25-number" data-num>{fmt(pm25, 2)}</span>
+          <span className="unit">µg/m³</span>
         </div>
-        <div className="pm25-aqi-equiv" data-num>{t(lang, "aqi_equiv", aqi)}</div>
-        <div
-          className="aqi-badge"
-          style={{
-            background: `${color}1f`,
-            color,
-            borderColor: `${color}55`,
-          }}
-        >
-          {translateCategory(lang, category)}
-        </div>
+        <span className="cat-chip">{translateCategory(lang, category)}</span>
       </div>
-      <div className="gauge-wrap">
-        <div className="gauge-bar-bg">
-          <div
-            className="gauge-bar-fill"
-            style={{ width: `${gaugePct}%`, background: color, color }}
-          />
+      <PmScale value={pm25} />
+      <dl className="stats">
+        <div className="stat">
+          <dt>{t(lang, "aqi_label")}</dt>
+          <dd data-num>≈ {aqi}</dd>
         </div>
-        <div className="gauge-labels">
-          <span>{translateCategory(lang, "Good")}</span>
-          <span>{translateCategory(lang, "Moderate")}</span>
-          <span>{translateCategory(lang, "Elevated")}</span>
-          <span>{translateCategory(lang, "High")}</span>
-        </div>
-      </div>
-    </>
+        <Delta label={t(lang, "vs_epa", EPA_ANNUAL)} value={pm25} reference={EPA_ANNUAL} />
+        <Delta label={t(lang, "vs_who", WHO_24H)} value={pm25} reference={WHO_24H} />
+      </dl>
+    </section>
   );
 });
 
-const WeatherWidget = memo(function WeatherWidget({ weather, isLoading, lang }) {
+const WEATHER_FIELDS = [
+  { key: "temperature", label: "temperature", unit: "°F" },
+  { key: "humidity", label: "humidity", unit: "%" },
+  { key: "pressure", label: "pressure", unit: "hPa" },
+  { key: "wind_speed", label: "wind", unit: "mph" },
+];
+
+const WeatherWidget = memo(function WeatherWidget({ weather, isLoading, isLocal, lang }) {
   return (
-    <>
-      <div className="section-header">
+    <section className="panel">
+      <h2 className="panel-title">
         <span>{t(lang, "current_conditions")}</span>
-        {isLoading && (
-          <span className="weather-loading-badge">{t(lang, "tooltip.updating")}</span>
+        {isLoading ? (
+          <span className="panel-meta is-busy">{t(lang, "tooltip.updating")}</span>
+        ) : isLocal && (
+          <span className="panel-meta">{t(lang, "weather_local")}</span>
         )}
-      </div>
-      <div className="weather-grid">
-        <div className="weather-item">
-          <div className="weather-item-label">{t(lang, "temperature")}</div>
-          <div className="weather-item-value" data-num>
-            {!weather ? "—" : `${fmt(weather.temperature, 0)}°`}
+      </h2>
+      <dl className="stats stats-4">
+        {WEATHER_FIELDS.map(({ key, label, unit }) => (
+          <div className="stat" key={key}>
+            <dt>{t(lang, label)}</dt>
+            <dd data-num>
+              {!weather ? "—" : fmt(weather[key], 0)}
+              {weather && <small>{unit}</small>}
+            </dd>
           </div>
-          <div className="weather-item-sub">Fahrenheit</div>
-        </div>
-        <div className="weather-item">
-          <div className="weather-item-label">{t(lang, "humidity")}</div>
-          <div className="weather-item-value" data-num>
-            {!weather ? "—" : `${fmt(weather.humidity, 0)}%`}
-          </div>
-          <div className="weather-item-sub">{lang === "es" ? "Relativa" : "Relative"}</div>
-        </div>
-        <div className="weather-item">
-          <div className="weather-item-label">{t(lang, "pressure")}</div>
-          <div className="weather-item-value" data-num>
-            {!weather ? "—" : fmt(weather.pressure, 0)}
-          </div>
-          <div className="weather-item-sub">hPa</div>
-        </div>
-        <div className="weather-item">
-          <div className="weather-item-label">{t(lang, "wind")}</div>
-          <div className="weather-item-value" data-num>
-            {!weather ? "—" : fmt(weather.wind_speed, 0)}
-          </div>
-          <div className="weather-item-sub">mph</div>
-        </div>
-      </div>
-    </>
+        ))}
+      </dl>
+    </section>
   );
 });
 
@@ -148,34 +134,36 @@ function EJContext({ tract, lang }) {
     return EJ_FIELD_KEYS.map((key) => ({ key, ...labels[key] }));
   }, [lang]);
 
-  const hasAny = ejFields.some((f) => tract[f.key] != null);
-  if (!hasAny) return null;
+  const present = ejFields.filter((f) => tract[f.key] != null);
+  if (!present.length) return null;
 
   return (
-    <>
-      <div className="section-header">{t(lang, "ej_context")}</div>
-      <div className="ej-list">
-        {ejFields.map(({ key, label, desc }) => {
-          const val = tract[key];
-          if (val == null) return null;
-          const pct = Math.min(100, Math.max(0, val));
-          return (
-            <div className="ej-item" key={key}>
-              <div className="ej-item-header">
-                <span className="ej-item-name">{label}</span>
-                <span className="ej-item-value" data-num>
-                  {formatPercentile(lang, val)}
-                </span>
-              </div>
-              <div className="ej-bar-bg">
-                <div className="ej-bar-fill" style={{ width: `${pct}%` }} />
-              </div>
-              <div className="ej-context">{desc}</div>
+    <section className="panel">
+      <h2 className="panel-title">
+        <span>{t(lang, "ej_context")}</span>
+        <span className="panel-meta">{t(lang, "ej_percentile")}</span>
+      </h2>
+      {present.map(({ key, label, desc }) => (
+        <div className="bar-row" key={key} title={desc}>
+          <span className="bar-label">{label}</span>
+          <div className="bar-track has-median">
+            <div className="bar-fill" style={{ width: `${Math.min(100, Math.max(0, tract[key]))}%` }} />
+          </div>
+          <span className="bar-value" data-num>{Math.round(tract[key])}</span>
+        </div>
+      ))}
+      <details className="more">
+        <summary>{t(lang, "definitions")}</summary>
+        <dl className="defs">
+          {present.map(({ key, label, desc }) => (
+            <div key={key}>
+              <dt>{label}</dt>
+              <dd>{desc}</dd>
             </div>
-          );
-        })}
-      </div>
-    </>
+          ))}
+        </dl>
+      </details>
+    </section>
   );
 }
 
@@ -193,24 +181,35 @@ function DistributionSummary({ tracts, lang }) {
   if (!stats) return null;
   const { counts, total } = stats;
 
+  const bands = BREAKPOINTS.filter((b) => counts[b.category] > 0);
+
   return (
-    <>
-      <div className="section-header">{t(lang, "tract_distribution")}</div>
-      <div className="distribution">
-        {BREAKPOINTS.map((b) => {
-          const n = counts[b.category] ?? 0;
-          if (n === 0) return null;
-          return (
-            <div className="dist-row" key={b.category}>
-              <div className="dist-dot" style={{ background: b.color, color: b.color }} />
-              <span className="dist-label">{translateCategory(lang, b.category)}</span>
-              <span className="dist-count" data-num>{n.toLocaleString()}</span>
-              <span className="dist-pct" data-num>{Math.round((n / total) * 100)}%</span>
-            </div>
-          );
-        })}
+    <section className="panel">
+      <h2 className="panel-title">
+        <span>{t(lang, "tract_distribution")}</span>
+        <span className="panel-meta" data-num>{t(lang, "tracts_total", total.toLocaleString())}</span>
+      </h2>
+      <div className="stacked" aria-hidden="true">
+        {bands.map((b) => (
+          <span key={b.category} style={{ flexGrow: counts[b.category], background: b.color }} />
+        ))}
       </div>
-    </>
+      <table className="data-table">
+        <tbody>
+          {bands.map((b) => (
+            <tr key={b.category}>
+              <th scope="row">
+                <i className="key" style={{ background: b.color }} />
+                {translateCategory(lang, b.category)}
+              </th>
+              <td className="dim" data-num>{b.label}</td>
+              <td data-num>{counts[b.category].toLocaleString()}</td>
+              <td data-num>{Math.round((counts[b.category] / total) * 100)}%</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }
 
@@ -221,13 +220,9 @@ function LoadingSkeleton({ lang }) {
         <div className="skeleton sk-h" style={{ width: "40%" }} />
         <div className="skeleton sk-num" />
       </div>
-      <div className="skeleton sk-bar" style={{ marginTop: 6 }} />
-      <div className="sk-grid" style={{ marginTop: 12 }}>
-        <div className="skeleton sk-card" />
-        <div className="skeleton sk-card" />
-        <div className="skeleton sk-card" />
-        <div className="skeleton sk-card" />
-      </div>
+      <div className="skeleton sk-bar" />
+      <div className="skeleton sk-card" />
+      <div className="skeleton sk-card" />
       <div className="loading-text">{t(lang, "loading_predictions")}</div>
     </div>
   );
@@ -278,21 +273,15 @@ export default function SidePanel({
             category={selectedTract.category}
             lang={lang}
           />
-          <div className="health-card">
+          <p className="advice" style={{ "--cat": selectedTract.color }}>
             {translateHealth(lang, selectedTract.category) || selectedTract.health_msg}
-          </div>
+          </p>
           <WeatherWidget
             weather={localWeather || predictions?.weather}
             isLoading={weatherLoading}
+            isLocal={Boolean(localWeather)}
             lang={lang}
           />
-          {localWeather && (
-            <div className="weather-source-note">
-              {lang === "es"
-                ? "Condiciones actuales cerca de este tracto · se actualizan cada hora"
-                : "Current conditions near this tract · updates hourly"}
-            </div>
-          )}
           <EJContext tract={selectedTract} lang={lang} />
         </>
       )}
@@ -306,19 +295,19 @@ export default function SidePanel({
             category={predictions.avg_info?.category ?? "Good"}
             lang={lang}
           />
-          <div className="health-card">
+          <p className="advice" style={{ "--cat": predictions.avg_info?.color ?? "#10b981" }}>
             {translateHealth(lang, predictions.avg_info?.category) || predictions.avg_info?.health_msg}
-          </div>
-          <div className="prompt-hint">{t(lang, "use_search")}</div>
-          <WeatherWidget weather={predictions.weather} isLoading={false} lang={lang} />
+          </p>
           <DistributionSummary tracts={predictions.tracts} lang={lang} />
+          <WeatherWidget weather={predictions.weather} isLoading={false} lang={lang} />
+          <p className="hint">{t(lang, "use_search")}</p>
         </div>
       )}
 
       <div className="sidebar-footer">
         {sources && (
           <div
-            className={`footer-row live-badge ${sources.using_live_neighbors ? "is-live" : "is-fallback"}`}
+            className={`live-badge ${sources.using_live_neighbors ? "is-live" : "is-fallback"}`}
             role="status"
           >
             {sources.using_live_neighbors
@@ -332,18 +321,16 @@ export default function SidePanel({
           </div>
         )}
         {predictions?.generated_at && (
-          <div className="footer-row">
-            <span className="last-updated">
-              <UpdatedAgo generatedAt={predictions.generated_at} lang={lang} />
-              {" · "}{t(lang, "refresh_note", refreshMin)}
-            </span>
+          <div className="last-updated" data-num>
+            <UpdatedAgo generatedAt={predictions.generated_at} lang={lang} />
+            {" · "}{t(lang, "refresh_note", refreshMin)}
             {refreshing && (
               <span className="refresh-indicator" aria-live="polite">{t(lang, "refreshing")}</span>
             )}
           </div>
         )}
         <Credits lang={lang} />
-        <div className="footer-row footer-built">
+        <div>
           {lang === "es" ? "Creado por" : "Built by"}{" "}
           <a
             href="https://sharedskiesinitiative.org/real-time-map"
@@ -351,8 +338,7 @@ export default function SidePanel({
             rel="noreferrer"
           >
             Shared Skies Initiative
-          </a>{" "}
-          · {lang === "es" ? "Cobertura en todo Texas" : "Texas-wide Coverage"}
+          </a>
         </div>
       </div>
     </aside>

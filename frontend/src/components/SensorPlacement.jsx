@@ -35,33 +35,43 @@ function weightPercents(weights) {
   return Object.fromEntries(WEIGHT_KEYS.map((k) => [k, Math.round((w[k] / total) * 100)]));
 }
 
-const MetricCard = memo(function MetricCard({ label, value, sub, accent }) {
+const Metric = memo(function Metric({ label, value, unit, sub, tone }) {
   return (
-    <div className="qm-metric-card" style={accent ? { color: accent } : {}}>
-      <div className="qm-metric-label">{label}</div>
-      <div className="qm-metric-value" style={accent ? { color: accent } : {}} data-num>
+    <div className={`metric tone-${tone}`}>
+      <dt>{label}</dt>
+      <dd data-num>
         {value}
-      </div>
-      {sub && <div className="qm-metric-sub">{sub}</div>}
+        {unit && <small>{unit}</small>}
+      </dd>
+      {sub && <dd className="metric-sub" data-num>{sub}</dd>}
     </div>
   );
 });
 
-function EJQuartileBar({ label, data }) {
+function QuartileColumn({ label, data }) {
   if (!data) return null;
   return (
-    <div className="qm-ej-bar-row">
-      <span className="qm-ej-bar-label">{label}</span>
-      <div className="qm-ej-bar-track">
-        <div className="qm-ej-bar-fill" style={{ width: `${data.pct}%` }} />
+    <div className="column">
+      <span className="column-value" data-num>{data.pct}%</span>
+      <div className="column-track">
+        <div className="column-fill" style={{ height: `${data.pct}%` }} />
       </div>
-      <span className="qm-ej-bar-pct" data-num>{data.pct}%</span>
+      <span className="column-label">{label}</span>
       {data.total != null && (
-        <span className="qm-ej-bar-detail" data-num>
-          {data.covered}/{data.total}
-        </span>
+        <span className="column-detail" data-num>{data.covered}/{data.total}</span>
       )}
     </div>
+  );
+}
+
+// A 0-1 priority score as a percentage over a short bar.
+function ScoreCell({ value, kind, title }) {
+  const pct = Math.min(100, (value || 0) * 100);
+  return (
+    <span className="score-cell" title={title} data-num>
+      {pct.toFixed(0)}
+      <span className="bar-track"><span className={`bar-fill ${kind}`} style={{ width: `${pct}%` }} /></span>
+    </span>
   );
 }
 
@@ -99,14 +109,7 @@ export default function SensorPlacement({
       <>
         {sharedHeader}
         <div className="qm-loading" aria-busy="true" aria-live="polite">
-          <div className="qm-loading-icon">
-            <div className="qm-atom">
-              <div className="qm-orbit qm-orbit-1" />
-              <div className="qm-orbit qm-orbit-2" />
-              <div className="qm-orbit qm-orbit-3" />
-              <div className="qm-nucleus" />
-            </div>
-          </div>
+          <span className="spinner" aria-hidden="true" />
           <div className="qm-loading-text">{t(lang, "quantum.loading")}</div>
           <div className="qm-loading-detail">{t(lang, "quantum.loading_detail")}</div>
           {slow && <div className="qm-loading-detail">{t(lang, "quantum.loading_slow")}</div>}
@@ -153,164 +156,172 @@ export default function SensorPlacement({
     <div className="qm-container">
       {sharedHeader}
 
-      <div className="qm-header">
-        <div className="qm-title">{t(lang, "quantum.title")}</div>
-        <div className="qm-subtitle">{t(lang, "quantum.subtitle")}</div>
-      </div>
+      <section className="panel">
+        <h2 className="panel-title panel-title-lg">{t(lang, "quantum.title")}</h2>
+        <p className="subtitle">{t(lang, "quantum.subtitle")}</p>
+        <ul className="map-key" data-num>
+          {quantumData.num_existing_sensors > 0 && (
+            <li>
+              <i className="dot dot-existing" />
+              {t(lang, "quantum.existing_sensors", quantumData.num_existing_sensors.toLocaleString())}
+            </li>
+          )}
+          <li><i className="dot dot-new" />{t(lang, "quantum.legend_new")}</li>
+          <li><i className="dot dot-top" />{t(lang, "quantum.legend_top")}</li>
+        </ul>
+        <dl className="metrics">
+          <Metric
+            label={t(lang, "quantum.num_sensors")}
+            value={numPlaced}
+            sub={t(lang, "quantum.of_target", numSensors)}
+            tone="blue"
+          />
+          <Metric
+            label={t(lang, "quantum.coverage")}
+            value={quantumCov.pct_covered}
+            unit="%"
+            sub={
+              quantumCov.new_covered != null
+                ? `+${quantumCov.new_covered} ${t(lang, "quantum.new_suffix")}`
+                : `${quantumCov.covered_count}/${quantumCov.total_tracts}`
+            }
+            tone="teal"
+          />
+          <Metric
+            label={t(lang, "quantum.avg_distance")}
+            value={quantumCov.avg_distance_miles}
+            unit="mi"
+            tone="amber"
+          />
+          <Metric
+            label={t(lang, "quantum.max_gap")}
+            value={quantumCov.max_distance_miles}
+            unit="mi"
+            tone="coral"
+          />
+        </dl>
+      </section>
 
-      {quantumData.num_existing_sensors > 0 && (
-        <div className="qm-existing-info">
-          <span className="qm-existing-dot" />
-          <span data-num>
-            {t(lang, "quantum.existing_sensors", quantumData.num_existing_sensors.toLocaleString())}
-          </span>
-          <span className="qm-existing-hint">{t(lang, "quantum.existing_hint")}</span>
+      <section className="panel">
+        <h2 className="panel-title">{t(lang, "quantum.coverage_by_ej")}</h2>
+        <div className="columns">
+          <QuartileColumn label={t(lang, "quantum.q1_low")}  data={ejQuartiles["Q1 (Low EJ)"]} />
+          <QuartileColumn label={t(lang, "quantum.q2")}      data={ejQuartiles["Q2"]} />
+          <QuartileColumn label={t(lang, "quantum.q3")}      data={ejQuartiles["Q3"]} />
+          <QuartileColumn label={t(lang, "quantum.q4_high")} data={ejQuartiles["Q4 (High EJ)"]} />
         </div>
-      )}
+      </section>
 
-      <div className="qm-metrics-grid">
-        <MetricCard
-          label={t(lang, "quantum.num_sensors")}
-          value={numPlaced}
-          sub={t(lang, "quantum.new_placements")}
-          accent="#38bdf8"
-        />
-        <MetricCard
-          label={t(lang, "quantum.coverage")}
-          value={`${quantumCov.pct_covered}%`}
-          sub={
-            quantumCov.new_covered != null
-              ? `+${quantumCov.new_covered} ${t(lang, "quantum.new_suffix")}`
-              : `${quantumCov.covered_count}/${quantumCov.total_tracts}`
-          }
-          accent="#10b981"
-        />
-        <MetricCard
-          label={t(lang, "quantum.avg_distance")}
-          value={`${quantumCov.avg_distance_miles} mi`}
-          accent="#fbbf24"
-        />
-        <MetricCard
-          label={t(lang, "quantum.max_gap")}
-          value={`${quantumCov.max_distance_miles} mi`}
-          accent="#ef4444"
-        />
-      </div>
-
-      <div className="section-header">{t(lang, "quantum.method")}</div>
-      <div className="qm-method">
-        <div className="qm-method-name">{methodDisplay}</div>
-        {numCandidates > 0 && (
-          <div className="qm-method-note" data-num>{t(lang, "quantum.candidate_pool", numCandidates)}</div>
-        )}
-        {typeof quantum.feasible === "boolean" && (
-          <div className={`qm-method-note ${quantum.feasible ? "is-ok" : "is-warn"}`}>
-            {quantum.feasible
-              ? t(lang, "quantum.feasible_yes", numSensors)
-              : t(lang, "quantum.feasible_no", numPlaced, numSensors)}
-          </div>
-        )}
-        <div className="qm-method-sub">{t(lang, "quantum.weights")}</div>
-        <div className="qm-ej-bars qm-weights">
+      <section className="panel">
+        <h2 className="panel-title">{t(lang, "quantum.method")}</h2>
+        <table className="data-table">
+          <tbody>
+            <tr>
+              <td colSpan={2} className="method-name">{methodDisplay}</td>
+            </tr>
+            {numCandidates > 0 && (
+              <tr>
+                <th scope="row">{t(lang, "quantum.candidates")}</th>
+                <td data-num>{numCandidates.toLocaleString()}</td>
+              </tr>
+            )}
+            {typeof quantum.feasible === "boolean" && (
+              <tr>
+                <th scope="row">{t(lang, "quantum.constraint")}</th>
+                <td className={quantum.feasible ? "is-below" : "is-above"} data-num>
+                  {quantum.feasible
+                    ? t(lang, "quantum.feasible_yes", numSensors)
+                    : t(lang, "quantum.feasible_no", numPlaced, numSensors)}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+        <h3 className="sub-title">{t(lang, "quantum.weights")}</h3>
+        <div className="stacked" aria-hidden="true">
           {WEIGHT_KEYS.map((k) => (
-            <EJQuartileBar
-              key={k}
-              label={t(lang, `quantum.weight_names.${k}`)}
-              data={{ pct: weights[k] }}
-            />
+            <span key={k} className={`weight-${k}`} style={{ flexGrow: weights[k] }} />
           ))}
         </div>
-      </div>
+        <ul className="weight-key">
+          {WEIGHT_KEYS.map((k) => (
+            <li key={k}>
+              <i className={`key weight-${k}`} />
+              <span>{t(lang, `quantum.weight_names.${k}`)}</span>
+              <b data-num>{weights[k]}%</b>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-      <div className="section-header">{t(lang, "quantum.coverage_by_ej")}</div>
-      <div className="qm-ej-bars">
-        <EJQuartileBar label={t(lang, "quantum.q1_low")}  data={ejQuartiles["Q1 (Low EJ)"]} />
-        <EJQuartileBar label={t(lang, "quantum.q2")}      data={ejQuartiles["Q2"]} />
-        <EJQuartileBar label={t(lang, "quantum.q3")}      data={ejQuartiles["Q3"]} />
-        <EJQuartileBar label={t(lang, "quantum.q4_high")} data={ejQuartiles["Q4 (High EJ)"]} />
-      </div>
-
-      <div className="section-header">{t(lang, "quantum.recommended_locations")}</div>
-      <div className="qm-sensor-list">
-        {quantumTracts.slice(0, numSensors).map((s) => {
-          const county = s.county ? s.county.replace(/ County$/i, "") : "";
-          return (
-            <div
-              className="qm-sensor-item"
-              key={s.geoid}
-              onClick={() => onViewSensor?.(s)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => e.key === "Enter" && onViewSensor?.(s)}
-              aria-label={t(lang, "quantum.view_tract", s.geoid?.slice(-6), county)}
-            >
-              <div className="qm-sensor-rank" data-num>#{s.placement_rank}</div>
-              <div className="qm-sensor-info">
-                <div className="qm-sensor-geoid" data-num>
-                  {t(lang, "census_tract_prefix")} {s.geoid?.slice(-6)}
-                </div>
-                <div className="qm-sensor-county">{county} {t(lang, "tooltip.county_suffix")}</div>
+      <section className="panel">
+        <h2 className="panel-title">{t(lang, "quantum.recommended_locations")}</h2>
+        <div className="sensor-row sensor-head" aria-hidden="true">
+          <span>#</span>
+          <span>{t(lang, "quantum.tract")}</span>
+          <span title={t(lang, "quantum.ej_abbr_title")}>{t(lang, "quantum.ej_abbr")}</span>
+          <span title={t(lang, "quantum.cov_abbr_title")}>{t(lang, "quantum.cov_abbr")}</span>
+          <span>{t(lang, "quantum.composite")}</span>
+        </div>
+        <div className="sensor-list">
+          {quantumTracts.slice(0, numSensors).map((s) => {
+            const county = s.county ? s.county.replace(/ County$/i, "") : "";
+            return (
+              <div
+                className="sensor-row sensor-item"
+                key={s.geoid}
+                onClick={() => onViewSensor?.(s)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => e.key === "Enter" && onViewSensor?.(s)}
+                aria-label={t(lang, "quantum.view_tract", s.geoid?.slice(-6), county)}
+              >
+                <span className={`sensor-rank${s.placement_rank <= 3 ? " is-top" : ""}`} data-num>
+                  {s.placement_rank}
+                </span>
+                <span className="sensor-place">
+                  <b data-num>{s.geoid?.slice(-6)}</b>
+                  <span>{county} {t(lang, "tooltip.county_suffix")}</span>
+                </span>
+                <ScoreCell value={s.ej_priority} kind="ej" title={t(lang, "quantum.ej_abbr_title")} />
+                <ScoreCell value={s.coverage_need} kind="cov" title={t(lang, "quantum.cov_abbr_title")} />
+                <b className="sensor-score" data-num>{((s.composite_score || 0) * 100).toFixed(0)}</b>
               </div>
-              <div className="qm-sensor-scores">
-                <div className="qm-sensor-score-row">
-                  <span className="qm-score-label" title={t(lang, "quantum.ej_abbr_title")}>
-                    {t(lang, "quantum.ej_abbr")}
-                  </span>
-                  <div className="qm-score-bar-bg">
-                    <div
-                      className="qm-score-bar-fill ej"
-                      style={{ width: `${Math.min(100, (s.ej_priority || 0) * 100)}%` }}
-                    />
-                  </div>
-                </div>
-                <div className="qm-sensor-score-row">
-                  <span className="qm-score-label" title={t(lang, "quantum.cov_abbr_title")}>
-                    {t(lang, "quantum.cov_abbr")}
-                  </span>
-                  <div className="qm-score-bar-bg">
-                    <div
-                      className="qm-score-bar-fill cov"
-                      style={{ width: `${Math.min(100, (s.coverage_need || 0) * 100)}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
-              <div className="qm-sensor-composite" data-num>
-                {((s.composite_score || 0) * 100).toFixed(0)}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div style={{ padding: "0 22px", display: "flex", flexDirection: "column", gap: 12 }}>
-        <div className="guide-explainer">
-          <h4>{t(lang, "quantum.tab_intro_title")}</h4>
-          {t(lang, "quantum.tab_intro_body", {
-            k: numSensors,
-            n: totalTracts.toLocaleString("en-US"),
-            existing: quantumData.num_existing_sensors > 0
-              ? quantumData.num_existing_sensors.toLocaleString("en-US")
-              : null,
+            );
           })}
         </div>
+      </section>
 
-        <div className="guide-explainer">
-          <h4>{t(lang, "quantum.what_is")}</h4>
-          {t(lang, "quantum.what_is_body", {
-            k: numSensors,
-            n: totalTracts.toLocaleString("en-US"),
-            total: formatCombinations(totalTracts, numSensors),
-            candidates: numCandidates > numSensors ? numCandidates.toLocaleString("en-US") : null,
-            candidateTotal: formatCombinations(numCandidates, numSensors),
-          })}
-        </div>
-
-        <div className="guide-explainer">
-          <h4>{t(lang, "quantum.why_ej")}</h4>
-          {t(lang, "quantum.why_ej_body", weights)}
-        </div>
-      </div>
+      <section className="panel">
+        <details className="more">
+          <summary>{t(lang, "quantum.tab_intro_title")}</summary>
+          <p>
+            {t(lang, "quantum.tab_intro_body", {
+              k: numSensors,
+              n: totalTracts.toLocaleString("en-US"),
+              existing: quantumData.num_existing_sensors > 0
+                ? quantumData.num_existing_sensors.toLocaleString("en-US")
+                : null,
+            })}
+          </p>
+        </details>
+        <details className="more">
+          <summary>{t(lang, "quantum.what_is")}</summary>
+          <p>
+            {t(lang, "quantum.what_is_body", {
+              k: numSensors,
+              n: totalTracts.toLocaleString("en-US"),
+              total: formatCombinations(totalTracts, numSensors),
+              candidates: numCandidates > numSensors ? numCandidates.toLocaleString("en-US") : null,
+              candidateTotal: formatCombinations(numCandidates, numSensors),
+            })}
+          </p>
+        </details>
+        <details className="more">
+          <summary>{t(lang, "quantum.why_ej")}</summary>
+          <p>{t(lang, "quantum.why_ej_body", weights)}</p>
+        </details>
+      </section>
     </div>
   );
 }

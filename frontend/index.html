@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#050810" />
+    <meta name="theme-color" content="#101317" />
     <meta name="color-scheme" content="dark" />
     <meta name="description" content="Modeled 24-hour PM2.5 estimates for all 6,896 Texas census tracts from PurpleAir sensors, weather and NOAA smoke data, with quantum-inspired sensor-placement planning." />
     <title>Shared Skies Initiative — Hyperlocal Air Quality for Texas</title>
@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://tiles.stadiamaps.com" crossorigin />
 
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
 
@@ -22,25 +22,13 @@
       html, body, #root { height: 100%; }
       html { scroll-behavior: smooth; }
       body {
-        font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-        background: #050810;
-        color: #e2e8f0;
+        font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        background: #101317;
+        color: #e8eaed;
         overflow: hidden;
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
         text-rendering: optimizeLegibility;
-        font-feature-settings: 'cv11', 'ss01', 'ss03';
-      }
-      /* Initial paint shell — visible before React mounts */
-      #root::before {
-        content: '';
-        position: fixed;
-        inset: 0;
-        background:
-          radial-gradient(1200px 800px at 70% 20%, rgba(56,189,248,0.06), transparent 60%),
-          radial-gradient(900px 600px at 20% 90%, rgba(129,140,248,0.05), transparent 60%),
-          #050810;
-        z-index: -1;
       }
       @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }

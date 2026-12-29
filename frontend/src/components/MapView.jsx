@@ -58,7 +58,7 @@ const HMS_REFRESH_MS = 60 * 60 * 1000;
 // Stable pathOptions objects: react-leaflet calls setStyle whenever the
 // pathOptions identity changes, so inline literals restyle every marker on
 // every render.
-const SEARCH_MARKER_STYLE = { color: "#fff", weight: 2, fillColor: "#0077b6", fillOpacity: 1 };
+const SEARCH_MARKER_STYLE = { color: "#fff", weight: 2, fillColor: "#2f7fb5", fillOpacity: 1 };
 const EXISTING_SENSOR_STYLE = {
   color: "rgba(255,255,255,0.3)",
   weight: 1,
@@ -66,10 +66,10 @@ const EXISTING_SENSOR_STYLE = {
   fillOpacity: 0.7,
 };
 const QUANTUM_SENSOR_STYLE = {
-  color: "#ffffff", weight: 2, fillColor: "#38bdf8", fillOpacity: 0.96, className: "ssi-sensor",
+  color: "#ffffff", weight: 2, fillColor: "#4da3d9", fillOpacity: 0.96,
 };
 const QUANTUM_TOP3_STYLE = {
-  color: "#ffffff", weight: 2.5, fillColor: "#fbbf24", fillOpacity: 0.96, className: "ssi-sensor-top",
+  color: "#ffffff", weight: 2.5, fillColor: "#e0a63a", fillOpacity: 0.96,
 };
 
 function normGeoid(val) {
@@ -797,15 +797,18 @@ const MapViewContent = forwardRef(
             style={{ left: tooltipData.x + 14, top: tooltipData.y - 10 }}
           >
             <div className="ctt-name">{tooltipData.name}</div>
-            <div className="ctt-pm25" style={{ color: tooltipData.color }}>
-              {tooltipData.pm25} <span className="ctt-unit">µg/m³</span>
-              <span className="ctt-aqi"> · {t(lang, 'tooltip.aqi_label')} {tooltipData.epaAqi}</span>
-            </div>
-            <div className="ctt-cat">{translateCategory(lang, tooltipData.category)}</div>
-            <div className="ctt-modeled">{t(lang, 'tooltip.modeled_note')}</div>
             {tooltipData.county && (
               <div className="ctt-county">{tooltipData.county} {t(lang, 'tooltip.county_suffix')}</div>
             )}
+            <div className="ctt-reading" style={{ "--cat": tooltipData.color }} data-num>
+              <span className="ctt-pm25">{tooltipData.pm25}</span>
+              <span className="unit">µg/m³</span>
+            </div>
+            <div className="ctt-row" style={{ "--cat": tooltipData.color }}>
+              <span className="cat-chip">{translateCategory(lang, tooltipData.category)}</span>
+              <span data-num>{t(lang, 'tooltip.aqi_label')} {tooltipData.epaAqi}</span>
+            </div>
+            <div className="ctt-modeled">{t(lang, 'tooltip.modeled_note')}</div>
           </div>
         )}
       </div>
