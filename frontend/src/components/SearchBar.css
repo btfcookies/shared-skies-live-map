@@ -70,7 +70,7 @@
   font-size: 13px;
   font-family: inherit;
 }
-.search-input-wrapper input::placeholder { color: var(--dim); }
+.search-input-wrapper input::placeholder { color: var(--dim); font-size: 12px; }
 .search-input-wrapper input:focus {
   outline: none;
   border-color: var(--blue);

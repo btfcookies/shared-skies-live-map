@@ -747,7 +747,7 @@ button { font-family: inherit; }
   top: 16px;
   right: 16px;
   z-index: 1000;
-  width: 340px;
+  width: 390px;
 }
 
 /* Mobile-only toggles (hidden on desktop) */
